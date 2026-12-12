@@ -43,7 +43,7 @@ Miniflux 本身只是一个阅读器，历史记录不可能无限制地保留�
 
 ## 文章的生命周期
 
-Miniflux 对文章状态的设计很简单：**未读 or 已读**
+Miniflux 对文章状态的设计很简单：未读 or 已读
 
 但文章并不是永久保存在数据库里。系统有一套自动归档机制，根据文章状态和保存时间决定是否清理
 
@@ -52,7 +52,7 @@ Miniflux 对文章状态的设计很简单：**未读 or 已读**
 |   已读   |  60 天   |
 |   未读   |  180 天  |
 
-时间依据是`entries.created_at`，也就是文章被 Miniflux 写入数据库的时间，而不是 RSS 源中发布时间
+时间依据是`entries.created_at`，也就是文章被 Miniflux 写入数据库的时间，而不是 RSS 中的文章发布时间
 
 不过，仅满足时间条件还不够，文章还必须同时满足下面两个条件：
 
@@ -69,7 +69,7 @@ AND share_code = ''
 
 这个功能其实挺合理，但我的友链页面需要数据，哪怕博主十年不更新，我也不能让系统自动删
 
-关于这一点，Ai 在 `docs\configuration.md` 中找到了对应的两个变量：
+关于这一点，Ai 在 `docs\configuration.md` 文档中找到了对应的两个变量：
 
 ```bash file=".env"
 # ==========================================
@@ -102,13 +102,15 @@ SELECT feed_id, hash FROM deleted WHERE hash <> ''
 ON CONFLICT (feed_id, hash) DO NOTHING;
 ```
 
-它不考虑文章保存了多少天，而是直接删除当前用户所有已读、未收藏、未分享的文章。所以，即使关闭了自动行为，只要手动执行清空历史，文章还是会被删除，并且留下防重复记录
+它不考虑文章保存了多少天，而是直接删除当前用户所有已读、未收藏、未分享的文章
+
+所以，即使关闭了自动行为，只要手动执行清空历史，文章还是会被删除，并且留下防重复记录
 
 哪天抽空得改一下，无论自动档还是手动档，每个订阅源至少保留最新的一篇文章，既控制了体积也满足友链需求
 
 ### 防重复机制
 
-前面有提到了 **Tombstone**，这也是本次真正的问题
+前面有提到了 **Tombstone**，这才是真正的问题
 
 没有它，文章被删除后，下一次刷新可能又会重新入库，也就不会出现这次友链数据消失的情况
 
@@ -213,12 +215,10 @@ docker exec PostgreSQL容器名称 \
 
 Tombstone 清理完毕，接下来就是让 Miniflux 把文章重新获取回来
 
-Return：HTTP、TIME(s)、ADDED、ENTRIES、FEED
-
 ```shell
 start=$(date +%s); total=0; ok=0; added_sum=0; entries_sum=0; failed=""
 
-printf '%-6s | %-10s | %-7s | %-9s | %s\n' "HTTP" "TIME(s)" "ADDED" "ENTRIES" "FEED"
+printf '%-6s | %-10s | %-7s | %-9s | %s\n' "HTTP" "TIME" "ADDED" "TOTAL" "NAME"
 printf '%s\n' '-------|------------|---------|-----------|------------------------------'
 
 while IFS=$'\t' read -r id title; do
@@ -256,8 +256,8 @@ printf '%s\n' '-----------|------------------------------'
 printf '%-10s | %s\n' "$total" "订阅源总数"
 printf '%-10s | %s\n' "$ok" "抓取成功"
 printf '%-10s | %s\n' "$((total-ok))" "抓取失败"
-printf '%-10s | %s\n' "$added_sum" "本次新增合计"
-printf '%-10s | %s\n' "$entries_sum" "条目总数合计"
+printf '%-10s | %s\n' "$added_sum" "新增"
+printf '%-10s | %s\n' "$entries_sum" "合计"
 printf '%-10s | %s\n' "$(( $(date +%s)-start ))s" "总用时"
 
 if [ -n "$failed" ]; then
@@ -265,6 +265,9 @@ if [ -n "$failed" ]; then
   printf '%s' "$failed"
 fi
 ```
+
+> [!NOTE] Return
+> HTTP、TIME、ADDED、TOTAL、NAME
 
 | 排名 | 博主                                 | 文章数量 | 耗时 (s) |
 | ---- | ------------------------------------ | -------- | -------- |
