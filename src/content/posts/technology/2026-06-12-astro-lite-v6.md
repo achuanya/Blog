@@ -2,7 +2,7 @@
 author: 游钓四方
 pubDatetime: 2026-06-12T00:15:00+08:00
 title: Astro Lite 6
-featured: true
+featured: false
 draft: false
 tags:
   - 技术
