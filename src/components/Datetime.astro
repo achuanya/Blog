@@ -48,3 +48,59 @@ const isoDate = new Date(dateValue).toISOString();
     {date}
   </time>
 </div>
+
+<script>
+  import zh from "@/i18n/lang/zh";
+  import en from "@/i18n/lang/en";
+  import { relativeTime } from "@/utils/relativeTime";
+  const REFRESH_INTERVAL = 30_000;
+
+  /**
+   * 按当前时间重算所有相对时间文本
+   *
+   * 构建时渲染的文本只是一次快照，页面长时间不重新构建就会一直停留在旧值，
+   * 因此需要客户端按 datetime 属性重新计算。
+   */
+  function refresh(): void {
+    const rt =
+      document.documentElement.lang === "zh"
+        ? zh.relativeTime
+        : en.relativeTime;
+
+    document.querySelectorAll<HTMLTimeElement>("time[datetime]").forEach(el => {
+      const datetime = el.getAttribute("datetime");
+      if (!datetime) return;
+      const text = relativeTime(datetime, rt);
+      if (el.textContent !== text) el.textContent = text;
+    });
+  }
+
+  let pending = false;
+  function schedule(): void {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      refresh();
+    });
+  }
+
+  const state = window as unknown as {
+    __relativeTimeTimer?: number;
+    __relativeTimeObserver?: MutationObserver;
+  };
+
+  window.clearInterval(state.__relativeTimeTimer);
+  state.__relativeTimeTimer = window.setInterval(refresh, REFRESH_INTERVAL);
+
+  // 视图过渡会替换 body，观察 documentElement 才能覆盖无限滚动等新插入的节点
+  state.__relativeTimeObserver?.disconnect();
+  state.__relativeTimeObserver = new MutationObserver(schedule);
+  state.__relativeTimeObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+
+  document.addEventListener("astro:page-load", refresh);
+  refresh();
+</script>

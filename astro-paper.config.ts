@@ -45,7 +45,7 @@ export default defineAstroPaperConfig({
   },
   socials: [
     { name: "github",   url: "https://github.com/achuanya/astro-lhasa" },
-    { name: "x",        url: "https://x.com/haibao1027" },
+    { name: "x",        url: "https://x.com/lhasaicu" },
     { name: "mail",     url: "mailto:haibao1027@gmail.com" },
   ],
   shareLinks: [],
